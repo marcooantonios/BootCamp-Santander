@@ -1,0 +1,71 @@
+import pandas as pd
+
+# =========================
+# EXTRACT
+# =========================
+def extract_dados(caminho_arquivo):
+    """
+    Extrai os dados brutos de campanhas de marketing
+    """
+    df = pd.read_csv(caminho_arquivo)
+    return df
+
+
+# =========================
+# TRANSFORM
+# =========================
+def transform_dados(df):
+    """
+    Limpeza e criação de métricas de marketing
+    """
+    # Padronização de nomes
+    df.columns = df.columns.str.lower()
+
+    # Conversão de tipos
+    df["data"] = pd.to_datetime(df["data"])
+    df["impressoes"] = df["impressoes"].astype(int)
+    df["cliques"] = df["cliques"].astype(int)
+    df["conversoes"] = df["conversoes"].astype(int)
+    df["custo"] = df["custo"].astype(float)
+
+    # Evita divisão por zero
+    df["ctr"] = df["cliques"] / df["impressoes"].replace(0, 1)
+    df["cpc"] = df["custo"] / df["cliques"].replace(0, 1)
+    df["taxa_conversao"] = df["conversoes"] / df["cliques"].replace(0, 1)
+
+    # Arredondamento
+    df[["ctr", "cpc", "taxa_conversao"]] = df[
+        ["ctr", "cpc", "taxa_conversao"]
+    ].round(4)
+
+    return df
+
+
+# =========================
+# LOAD
+# =========================
+def load_dados(df, caminho_saida):
+    """
+    Salva os dados tratados
+    """
+    df.to_csv(caminho_saida, index=False)
+    print("Pipeline ETL finalizado com sucesso!")
+
+
+# =========================
+# PIPELINE
+# =========================
+def pipeline_etl_marketing():
+    entrada = "campanhas_raw.csv"
+    saida = "campanhas_tratadas.csv"
+
+    df_raw = extract_dados(entrada)
+    df_tratado = transform_dados(df_raw)
+    load_dados(df_tratado, saida)
+
+
+# =========================
+# EXECUÇÃO
+# =========================
+if __name__ == "__main__":
+    pipeline_etl_marketing()
